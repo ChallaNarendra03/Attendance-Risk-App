@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} — GIST Academic Risk System{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+
+  <div class="main">
+    <p class="eyebrow" style="font-family:var(--font-mono);font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--saffron-dark);margin:0 0 14px;">
+      <a href="{{ url_for('dashboard') }}" style="color:inherit;">← Back to dashboard</a>
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, msg in messages %}
+        <div class="flash {{ 'flash-success' if category == 'success' else '' }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="detail-header">
+      <div class="detail-id">
+        <div class="avatar-lg">{{ student.name.split(' ')|map('first')|join('')|upper }}</div>
+        <div>
+          <h1>{{ student.name }}</h1>
+          <div class="meta">{{ student.roll_no }} &nbsp;·&nbsp; {{ student.branch }} &nbsp;·&nbsp; {{ student.year }}, {{ student.semester }}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        {% if profile.on_detention %}<span class="badge badge-detention">On Detention List</span>{% endif %}
+        <span class="badge badge-{{ profile.risk_level|lower }}">{{ profile.risk_level }} Risk</span>
+        {% if session.get('role') == 'staff' %}
+        <a href="{{ url_for('student_edit', student_id=student.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+        <form method="POST" action="{{ url_for('student_delete', student_id=student.id) }}" onsubmit="return confirm('Delete {{ student.name }} and all their records? This cannot be undone.');" style="display:inline;">
+          <button type="submit" class="btn btn-danger-soft btn-sm">Delete</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if profile.on_detention %}
+    <div class="detention-banner">
+      <div>
+        <strong>Attendance below detention threshold ({{ profile.attendance_pct }}% &lt; 75%)</strong>
+        <span>This student cannot be regularized for the semester unless attendance improves. Guardian should be informed.</span>
+      </div>
+      <span class="badge badge-detention">Action required</span>
+    </div>
+    {% elif profile.at_risk_attendance %}
+    <div class="detention-banner" style="border-color:#f3e3bd;border-left-color:var(--warning);background:linear-gradient(90deg,#fff,var(--warning-100));">
+      <div>
+        <strong>Attendance approaching the detention threshold ({{ profile.attendance_pct }}%)</strong>
+        <span>Below 75% at the next review, this student will be placed on detention.</span>
+      </div>
+      <span class="badge badge-medium">Watch closely</span>
+    </div>
+    {% endif %}
+
+    <div class="grid-2">
+      <div>
+        <div class="panel">
+          <h3><span class="eyebrow-dot"></span>Student & Guardian Details</h3>
+          <div class="info-list">
+            <div class="item"><span class="k">Roll Number</span><span class="v">{{ student.roll_no }}</span></div>
+            <div class="item"><span class="k">Branch</span><span class="v">{{ student.branch }}</span></div>
+            <div class="item"><span class="k">Year / Semester</span><span class="v">{{ student.year }}, {{ student.semester }}</span></div>
+            <div class="item"><span class="k">Current CGPA</span><span class="v">{{ student.cgpa }}</span></div>
+            <div class="item"><span class="k">Guardian Name</span><span class="v">{{ student.guardian_name or '—' }}</span></div>
+            <div class="item"><span class="k">Registered Contact Number</span><span class="v">{{ student.contact_number }}</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3><span class="eyebrow-dot"></span>Semester Subjects & Internal Marks</h3>
+          <table class="subjects-table">
+            <thead><tr><th>Subject</th><th>Internal Marks</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for sub in subjects %}
+              <tr>
+                <td>{{ sub.subject_name }}</td>
+                <td>{{ sub.internal_marks }}/30</td>
+                <td><span class="tag {{ 'tag-pass' if sub.status == 'Pass' else 'tag-fail' }}">{{ sub.status }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if profile.failed > 0 %}
+          <p style="font-size:13px;color:var(--text-muted);margin:14px 0 0;">
+            {{ profile.failed }} subject{{ 's' if profile.failed != 1 else '' }} pending as supplementary / backlog exam{{ 's' if profile.failed != 1 else '' }}.
+          </p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div>
+        <div class="panel risk-panel">
+          <h3 style="justify-content:center;"><span class="eyebrow-dot"></span>Attendance</h3>
+          {% set ring_color = '#d6455a' if profile.attendance_pct < 75 else ('#dd9c2e' if profile.attendance_pct < 80 else '#2f9e5b') %}
+          <div class="ring-wrap" style="width:128px;height:128px;">
+            <div class="ring ring-lg" data-ring="{{ profile.attendance_pct }}" data-ring-color="{{ ring_color }}">
+              <span class="val">{{ profile.attendance_pct }}%<small>{{ student.attended_classes }}/{{ student.total_classes }} classes</small></span>
+            </div>
+          </div>
+          <p class="risk-line">Risk score <strong>{{ profile.risk_score }}/100</strong> — {{ profile.risk_level }}</p>
+        </div>
+
+        {% if session.get('role') == 'staff' %}
+        <div class="panel notify-panel {{ 'armed' if profile.on_detention or profile.risk_level == 'High' }}">
+          <h3><span class="eyebrow-dot"></span>Send Guardian Notification</h3>
+          <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 4px;">
+            Sends an SMS directly to <strong>{{ student.contact_number }}</strong> with attendance, pass/fail counts and detention status.
+            {% if not student.notify_enabled %}<br><strong style="color:var(--danger);">Notifications are currently off for this number.</strong>{% endif %}
+          </p>
+          <div class="notify-preview">GIST ALERT - {{ student.name }} ({{ student.roll_no }})
+Year: {{ student.year }} | Sem: {{ student.semester }}
+Attendance: {{ profile.attendance_pct }}%
+Subjects Passed: {{ profile.passed }} | Failed: {{ profile.failed }}
+Detention List: {{ 'YES' if profile.on_detention else 'No' }}
+Risk Level: {{ profile.risk_level }}
+- Geethanjali Institute of Science and Technology</div>
+          <button id="notify-btn" class="btn btn-primary" data-student-id="{{ student.id }}">Send Notification Now</button>
+          <div id="notify-status" class="notify-status"></div>
+          {% if not sms_configured %}
+          <p style="font-size:12px;color:var(--text-muted);margin:12px 0 0;">
+            SMS provider isn't configured on this server yet — sends will be simulated and logged. Add Twilio credentials in <code>.env</code> (see README.md) to deliver to a real phone.
+          </p>
+          {% endif %}
+        </div>
+
+        <div class="panel">
+          <h3><span class="eyebrow-dot"></span>Notification History</h3>
+          {% if notifications %}
+          <div class="notif-log">
+            {% for n in notifications %}
+            <div class="row">
+              <span>{{ n.sent_at }}</span>
+              <span class="status {{ n.status }}">{{ n.status }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="empty-note">No notifications sent yet for this student.</p>
+          {% endif %}
+        </div>
+        {% else %}
+        <div class="panel">
+          <h3><span class="eyebrow-dot"></span>Guardian Notifications</h3>
+          <p class="empty-note">Notification sending and history are managed by staff only.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

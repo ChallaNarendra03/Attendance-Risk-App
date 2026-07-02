@@ -1,0 +1,21 @@
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <img src="{{ url_for('static', filename='images/gist_logo.png') }}" alt="GIST symbol" class="crest-symbol">
+    <div class="name">GIST<span>Risk System</span></div>
+  </div>
+  <div class="sidebar-nav">
+    <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">Dashboard</a>
+    {% if session.get('role') == 'staff' %}
+    <a href="{{ url_for('student_add') }}" class="{{ 'active' if request.endpoint == 'student_add' else '' }}">Add Student</a>
+    <a href="{{ url_for('login_history') }}" class="{{ 'active' if request.endpoint == 'login_history' else '' }}">Login History</a>
+    {% endif %}
+    <a href="{{ url_for('account_password') }}" class="{{ 'active' if request.endpoint == 'account_password' else '' }}">Change Password</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      Signed in as<strong>{{ session.get('full_name', 'User') }}</strong>
+      <span class="role-pill role-pill-{{ session.get('role') }}">{{ session.get('role')|capitalize }}{{ ' (view only)' if session.get('role') == 'student' }}</span>
+    </div>
+    <a href="{{ url_for('logout') }}" class="btn btn-ghost btn-sm" style="width:100%;border-color:rgba(255,255,255,0.25);color:#fff;">Log out</a>
+  </div>
+</div>

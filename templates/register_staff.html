@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Staff Registration — GIST Academic Risk System{% endblock %}
+{% block body %}
+<div class="auth-shell">
+  <div class="auth-side">
+    <div class="auth-crest-row">
+      <img src="{{ url_for('static', filename='images/gist_logo.png') }}" alt="GIST symbol" class="crest-symbol">
+      <div class="crest-text">Geethanjali Institute of<br>Science and Technology<span>Staff Registration</span></div>
+    </div>
+    <div class="login-hero">
+      <span class="eyebrow">Staff account</span>
+      <h1>Full edit access to the risk dashboard.</h1>
+      <p>Add students, update contact numbers, send SMS alerts, and review the sign-in history for the whole portal.</p>
+    </div>
+  </div>
+
+  <div class="login-form-side">
+    <div class="login-card">
+      <a href="{{ url_for('register_choice') }}" class="back-link">← Back</a>
+      <h2>Staff registration</h2>
+      <p class="sub">Use a real, reachable phone number — it's tied to your account.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, msg in messages %}
+          <div class="flash {{ 'flash-success' if category == 'success' else '' }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST">
+        <div class="field">
+          <label for="full_name">Full Name</label>
+          <input type="text" id="full_name" name="full_name" required autofocus value="{{ full_name or '' }}">
+        </div>
+        <div class="field">
+          <label for="username">Choose a Username</label>
+          <input type="text" id="username" name="username" autocomplete="username" required value="{{ username or '' }}">
+        </div>
+        <div class="field">
+          <label for="contact_number">Contact Number</label>
+          <input type="tel" id="contact_number" name="contact_number" placeholder="+91XXXXXXXXXX" required value="{{ contact_number or '' }}">
+        </div>
+        <div class="field">
+          <label for="password">Choose a Password</label>
+          <input type="password" id="password" name="password" autocomplete="new-password" required minlength="6">
+        </div>
+        <div class="field">
+          <label for="confirm_password">Confirm Password</label>
+          <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required minlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary">Create staff account</button>
+      </form>
+
+      <div class="login-hint">
+        This password is yours to set and keep. You can change it any time from account settings once signed in.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

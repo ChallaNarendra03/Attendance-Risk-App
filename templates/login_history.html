@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Login History — GIST Academic Risk System{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+
+  <div class="main">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Staff Only</p>
+        <h1>Login History</h1>
+        <p class="desc">Every sign-in attempt to the portal — successful and failed — with the account, role, timestamp, IP address and device.</p>
+      </div>
+      {% if history %}
+      <form method="POST" action="{{ url_for('login_history_clear') }}" onsubmit="return confirm('Clear the entire login history? This cannot be undone.');">
+        <button type="submit" class="btn btn-danger-soft">Clear All</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, msg in messages %}
+        <div class="flash {{ 'flash-success' if category == 'success' else '' }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="panel" style="padding:0;overflow:hidden;">
+      {% if history %}
+      <table class="subjects-table history-table">
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Role</th>
+            <th>Username</th>
+            <th>Name</th>
+            <th>Status</th>
+            <th>IP Address</th>
+            <th>Device / Browser</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in history %}
+          <tr>
+            <td style="font-family:var(--font-mono);font-size:12.5px;">{{ h.occurred_at }}</td>
+            <td><span class="badge badge-{{ 'low' if h.role == 'staff' else 'medium' }}">{{ h.role|capitalize }}</span></td>
+            <td>{{ h.username }}</td>
+            <td>{{ h.full_name or '—' }}</td>
+            <td>
+              {% if h.status == 'success' %}
+              <span class="status Sent">Success</span>
+              {% else %}
+              <span class="status Failed">Failed</span>
+              {% endif %}
+            </td>
+            <td style="font-family:var(--font-mono);font-size:12.5px;">{{ h.ip_address or '—' }}</td>
+            <td style="font-size:12px;color:var(--text-muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ h.user_agent }}">{{ h.user_agent or '—' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('login_history_delete', entry_id=h.id) }}" onsubmit="return confirm('Delete this login record?');">
+                <button type="submit" class="btn btn-ghost btn-sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty-note" style="padding:26px 28px;">No login activity recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

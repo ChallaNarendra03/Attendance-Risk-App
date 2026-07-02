@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Register — GIST Academic Risk System{% endblock %}
+{% block body %}
+<div class="auth-shell">
+  <div class="auth-side">
+    <div class="auth-crest-row">
+      <img src="{{ url_for('static', filename='images/gist_logo.png') }}" alt="GIST symbol" class="crest-symbol">
+      <div class="crest-text">Geethanjali Institute of<br>Science and Technology<span>Academic Risk Portal</span></div>
+    </div>
+    <div class="login-hero">
+      <span class="eyebrow">Get started</span>
+      <h1>Create an account to open the portal.</h1>
+      <p>Students get a read-only view of their attendance, results and risk status. Staff get full edit access — adding students, updating contact details, and reviewing sign-in activity.</p>
+    </div>
+  </div>
+
+  <div class="login-form-side">
+    <div class="login-card" style="max-width:420px;">
+      <h2>Register</h2>
+      <p class="sub">Choose the account type that applies to you.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, msg in messages %}
+          <div class="flash {{ 'flash-success' if category == 'success' else '' }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <div class="role-pick">
+        <a href="{{ url_for('register_student') }}" class="role-card">
+          <div class="role-icon">🎓</div>
+          <div class="role-copy">
+            <strong>Student</strong>
+            <span>View your own attendance, results & risk status</span>
+          </div>
+          <span class="role-arrow">→</span>
+        </a>
+        <a href="{{ url_for('register_staff') }}" class="role-card">
+          <div class="role-icon">🛡️</div>
+          <div class="role-copy">
+            <strong>Staff</strong>
+            <span>Manage students, edit records, send alerts</span>
+          </div>
+          <span class="role-arrow">→</span>
+        </a>
+      </div>
+
+      <div class="login-hint">
+        Already have an account? <a href="{{ url_for('login') }}" style="color:var(--saffron-dark);font-weight:600;">Sign in here</a>.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Sign in — GIST Academic Risk System{% endblock %}
+{% block body %}
+<div class="login-shell">
+  <div class="login-side">
+    <div class="login-crest-row">
+      <img src="{{ url_for('static', filename='images/gist_logo.png') }}" alt="GIST symbol" class="crest-symbol">
+      <div class="crest-text">Geethanjali Institute of<br>Science and Technology<span>Academic Risk Portal</span></div>
+    </div>
+
+    <div class="login-hero">
+      <span class="eyebrow">Early Academic Risk Prediction</span>
+      <h1>Catch a struggling student before the final exam does.</h1>
+      <p>Attendance, internals, and backlog data are read together to flag students who need attention — and reach their contact number the moment they do.</p>
+    </div>
+
+    <div class="login-stats">
+      <div><strong>75%</strong><span>Detention threshold</span></div>
+      <div><strong>4</strong><span>Signals tracked</span></div>
+      <div><strong>Live</strong><span>SMS alerting</span></div>
+    </div>
+  </div>
+
+  <div class="login-form-side">
+    <div class="login-card">
+      <h2>Sign in</h2>
+      <p class="sub">Enter your credentials to open the risk dashboard.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, msg in messages %}
+          <div class="flash {{ 'flash-success' if category == 'success' else '' }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <div class="tab-switch">
+        <button type="button" class="tab-btn {{ 'active' if active_tab == 'student' }}" data-tab="student">Student</button>
+        <button type="button" class="tab-btn {{ 'active' if active_tab == 'staff' }}" data-tab="staff">Staff</button>
+      </div>
+
+      <form method="POST">
+        <input type="hidden" name="role" id="role-input" value="{{ active_tab }}">
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Sign in</button>
+      </form>
+
+      <div class="login-hint">
+        No account yet? <a href="{{ url_for('register_choice') }}" style="color:var(--saffron-dark);font-weight:600;">Register as a student or staff member</a>.
+        <br><br>
+        Demo staff login — username <code>admin</code>, password <code>gist@2026</code>.<br>
+        Demo student login — username <code>21A91A0503</code>, password <code>student@123</code>.
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var buttons = document.querySelectorAll(".tab-btn");
+  var roleInput = document.getElementById("role-input");
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      buttons.forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      roleInput.value = btn.dataset.tab;
+    });
+  });
+})();
+</script>
+{% endblock %}

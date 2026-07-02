@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — GIST Academic Risk System{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% include "_sidebar.html" %}
+
+  <div class="main">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">{{ 'Faculty Dashboard' if session.get('role') == 'staff' else 'Student Dashboard · View Only' }}</p>
+        <h1>Student Academic Risk Overview</h1>
+        <p class="desc">Sorted by risk score — highest attention needed first.</p>
+      </div>
+      {% if session.get('role') == 'staff' %}
+      <a href="{{ url_for('student_add') }}" class="btn btn-primary" style="width:auto;">+ Add Student</a>
+      {% endif %}
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, msg in messages %}
+        <div class="flash {{ 'flash-success' if category == 'success' else '' }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% if at_risk %}
+    <div class="risk-banner">
+      <div class="icon">!</div>
+      <div class="content" style="flex:1">
+        <strong>{{ at_risk|length }} student{{ 's' if at_risk|length != 1 else '' }} need immediate attention</strong>
+        <span>
+          {% if session.get('role') == 'staff' %}
+          Low attendance and/or high failure count detected. Tap a name to send an SMS alert to their registered contact instantly.
+          {% else %}
+          Low attendance and/or high failure count detected.
+          {% endif %}
+        </span>
+        <div class="names">
+          {% for e in at_risk %}
+          {% if session.get('role') == 'staff' %}
+          <button class="risk-chip" data-notify-chip="{{ e.student.id }}" title="Send SMS alert now">
+            {{ e.student.name }} · {{ e.profile.attendance_pct }}%
+          </button>
+          {% else %}
+          <span class="risk-chip risk-chip-static">{{ e.student.name }} · {{ e.profile.attendance_pct }}%</span>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% if not sms_configured and session.get('role') == 'staff' %}
+      <span style="font-size:12px;color:var(--text-muted);max-width:170px;">SMS provider not configured — sends will be simulated. See README.</span>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="num">{{ students|length }}</div>
+        <div class="label">Total Students</div>
+      </div>
+      <div class="stat-card accent-danger">
+        <div class="num">{{ students|selectattr('profile.on_detention')|list|length }}</div>
+        <div class="label">On Detention List</div>
+      </div>
+      <div class="stat-card accent-warning">
+        <div class="num">{{ students|selectattr('profile.risk_level','equalto','Medium')|list|length }}</div>
+        <div class="label">Medium Risk</div>
+      </div>
+      <div class="stat-card accent-leaf">
+        <div class="num">{{ students|selectattr('profile.risk_level','equalto','Low')|list|length }}</div>
+        <div class="label">On Track</div>
+      </div>
+    </div>
+
+    <div class="student-grid">
+      {% for e in students %}
+      {% set s = e.student %}
+      {% set p = e.profile %}
+      {% set ring_color = '#d6455a' if p.attendance_pct < 75 else ('#dd9c2e' if p.attendance_pct < 80 else '#2f9e5b') %}
+      <a class="student-card" href="{{ url_for('student_detail', student_id=s.id) }}">
+        <div class="student-card-top">
+          <div class="avatar">{{ s.name.split(' ')|map('first')|join('')|upper }}</div>
+          <div class="who">
+            <strong>{{ s.name }}</strong>
+            <span>{{ s.roll_no }} · {{ s.branch }}</span>
+          </div>
+        </div>
+
+        <div class="card-meta-row">
+          <div>
+            {% if p.on_detention %}<span class="badge badge-detention" style="margin-bottom:6px;display:inline-flex;">Detention</span><br>{% endif %}
+            <span class="badge badge-{{ p.risk_level|lower }}">{{ p.risk_level }} Risk</span>
+            <div class="subject-tags" style="margin-top:8px;">
+              <span class="tag tag-pass">{{ p.passed }} Pass</span>
+              {% if p.failed > 0 %}<span class="tag tag-fail">{{ p.failed }} Fail</span>{% endif %}
+            </div>
+          </div>
+          <div class="ring-wrap">
+            <div class="ring" data-ring="{{ p.attendance_pct }}" data-ring-color="{{ ring_color }}">
+              <span class="val">{{ p.attendance_pct }}%</span>
+            </div>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
